@@ -1,0 +1,38 @@
+# ── DEPLOYMENT: run 24/7 on a Linux server ────────────────────────────────────
+#
+# 1. Install as a systemd service (Ubuntu/Debian):
+#
+#   sudo cp hiring_agent.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable hiring_agent
+#   sudo systemctl start hiring_agent
+#   sudo journalctl -u hiring_agent -f    # live logs
+#
+# 2. The service runs as the 'ubuntu' user — change User= to your username.
+# 3. WorkingDirectory must point to where your .env and hiring_agent.db live.
+# 4. On restart, the agent re-reads state from SQLite — no candidate is lost.
+#    It resumes from where it left off because all state is persisted to DB.
+
+[Unit]
+Description=Autonomous Hiring Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/hiring_agent
+ExecStartPre=/home/ubuntu/hiring_agent/venv/bin/python main.py ingest
+ExecStart=/home/ubuntu/hiring_agent/venv/bin/python main.py loop
+Restart=on-failure
+RestartSec=30s
+StandardOutput=journal
+StandardError=journal
+Environment=PYTHONUNBUFFERED=1
+
+# Kill gracefully — let current email send/receive finish
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
