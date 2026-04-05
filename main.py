@@ -127,9 +127,9 @@ def run_demo():
     print("  AUTONOMOUS HIRING AGENT — DEMO MODE")
     print("="*60)
 
-    from database.db import init_db, upsert_candidate
-    from components.intelligence import score_all_candidates, export_ranked_csv
-    from components.anticheat import compare_texts, check_ai_phrases, check_timing
+    from src.database.db import init_db, upsert_candidate
+    from src.components.intelligence import score_all_candidates, export_ranked_csv
+    from src.components.anticheat import compare_texts, check_ai_phrases, check_timing
 
     # Init DB
     init_db()
@@ -175,9 +175,9 @@ def run_demo():
 
     # Knowledge base query demo
     print("\n── KNOWLEDGE BASE ───────────────────────────────────────")
-    from components.learning import run_if_needed
+    from src.components.learning import run_if_needed
     # Manually trigger learning
-    from components.learning import LearningEngine
+    from src.components.learning import LearningEngine
     engine = LearningEngine()
     report = engine.run_analysis()
     print(f"  Narrative: {report.get('narrative', 'N/A')}")
@@ -185,7 +185,7 @@ def run_demo():
 
     # Dashboard
     print("\n── DASHBOARD ─────────────────────────────────────────────")
-    from components.integration import get_dashboard_stats
+    from src.components.integration import get_dashboard_stats
     stats = get_dashboard_stats()
     print(json.dumps(stats, indent=2))
 
@@ -205,8 +205,8 @@ def score_from_csv(csv_path: str):
     Expected columns: id, name, email, github_url, answer_1, answer_2, ...
     """
     import pandas as pd
-    from database.db import init_db, upsert_candidate
-    from components.intelligence import score_all_candidates, export_ranked_csv
+    from src.database.db import init_db, upsert_candidate
+    from src.components.intelligence import score_all_candidates, export_ranked_csv
 
     init_db()
 
@@ -257,22 +257,22 @@ def main():
         run_demo()
 
     elif args.command == "ingest":
-        from components.integration import phase1_ingest
+        from src.components.integration import phase1_ingest
         phase1_ingest()
 
     elif args.command == "loop":
-        from components.integration import phase2_loop
+        from src.components.integration import phase2_loop
         phase2_loop()
 
     elif args.command == "run":
-        from components.integration import phase1_ingest, phase2_loop
+        from src.components.integration import phase1_ingest, phase2_loop
         phase1_ingest()
         if not _shutdown:
             phase2_loop()
 
     elif args.command == "stats":
-        from components.integration import get_dashboard_stats
-        from database.db import init_db
+        from src.components.integration import get_dashboard_stats
+        from src.database.db import init_db
         init_db()
         stats = get_dashboard_stats()
         print(json.dumps(stats, indent=2))
@@ -281,8 +281,8 @@ def main():
         if not args.arg:
             print("Usage: python main.py profile <candidate_id>")
             sys.exit(1)
-        from components.integration import get_candidate_profile
-        from database.db import init_db
+        from src.components.integration import get_candidate_profile
+        from src.database.db import init_db
         init_db()
         profile = get_candidate_profile(args.arg)
         print(json.dumps(profile, indent=2, default=str))
@@ -291,13 +291,13 @@ def main():
         if not args.arg:
             print("Usage: python main.py query \"<natural language question>\"")
             sys.exit(1)
-        from components.learning import query_knowledge_base
+        from src.components.learning import query_knowledge_base
         answer = query_knowledge_base(args.arg)
         print(f"\nAnswer: {answer}\n")
 
     elif args.command == "anticheat":
-        from database.db import init_db
-        from components.anticheat import AntiCheatEngine
+        from src.database.db import init_db
+        from src.components.anticheat import AntiCheatEngine
         init_db()
         engine = AntiCheatEngine()
         rings = engine.run_cross_candidate_check()

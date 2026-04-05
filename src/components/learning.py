@@ -78,7 +78,7 @@ class LearningEngine:
 
     def should_run(self) -> bool:
         """Check if we've crossed an N-candidate threshold and haven't analyzed yet."""
-        from database.db import count_candidates, get_latest_learning
+        from src.database.db import count_candidates, get_latest_learning
         total = count_candidates()
         if total == 0:
             return False
@@ -91,7 +91,7 @@ class LearningEngine:
         Run the full learning analysis. Called every N candidates.
         Returns a report dict which is also saved to the DB and KB.
         """
-        from database.db import get_all_candidates, count_candidates, save_learning, get_conn
+        from src.database.db import get_all_candidates, count_candidates, save_learning, get_conn
 
         n = count_candidates()
         logger.info(f"[LEARN] Running analysis at N={n} candidates…")
@@ -241,7 +241,7 @@ class LearningEngine:
             if len(answers) < 5:
                 continue
             try:
-                from components.anticheat import Embedder
+                from src.components.anticheat import Embedder
                 embeddings = Embedder.embed(answers[:50])   # cap at 50 for speed
                 sim_matrix = sk_cos_sim(embeddings)
                 # Average pairwise similarity (higher = less differentiated)
@@ -329,7 +329,7 @@ Be specific — use the numbers. Keep it under 200 words."""
     def _apply_learnings(self, report: Dict):
         """Feed discoveries back into the scoring system."""
         from config import WEIGHTS
-        import components.anticheat as ac_module
+        import src.components.anticheat as ac_module
 
         # 1. Add newly discovered AI phrases to the anticheat module's list
         new_patterns = report.get("new_ai_patterns", [])
@@ -346,7 +346,7 @@ Be specific — use the numbers. Keep it under 200 words."""
             logger.info(f"[LEARN] Low-effectiveness questions (consider replacing): {low_variance_qs}")
 
         # 3. Log calibration snapshot
-        from database.db import get_conn
+        from src.database.db import get_conn
         with get_conn() as conn:
             conn.execute(
                 "INSERT INTO calibration_log (weight_snapshot, reason) VALUES (?, ?)",
@@ -373,11 +373,11 @@ def query_knowledge_base(question: str) -> str:
       "What is the most common AI-generated phrase we're seeing?"
     
     Usage:
-        from components.learning import query_knowledge_base
+        from src.components.learning import query_knowledge_base
         print(query_knowledge_base("What percentage of candidates used Selenium?"))
     """
     kb = load_kb()
-    from database.db import get_all_candidates, get_conn
+    from src.database.db import get_all_candidates, get_conn
 
     candidates = get_all_candidates(limit=200)
 

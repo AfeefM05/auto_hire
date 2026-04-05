@@ -97,10 +97,10 @@ def phase1_ingest():
     Run this once when a new batch of applications arrives.
     Safe to re-run — upsert_candidate handles duplicates.
     """
-    from database.db import upsert_candidate, init_db
-    from components.access import run_extraction
-    from components.intelligence import score_all_candidates, export_ranked_csv
-    from components.engagement import send_initial_outreach
+    from src.database.db import upsert_candidate, init_db
+    from src.components.access import run_extraction
+    from src.components.intelligence import score_all_candidates, export_ranked_csv
+    from src.components.engagement import send_initial_outreach
 
     logger.info("═══ PHASE 1: INGESTION ═══")
 
@@ -163,9 +163,9 @@ def phase2_loop():
     - Every N new candidates (default 10): run learning analysis
     - Every 6 hours: re-score any candidates with updated GitHub activity
     """
-    from components.engagement import InboxPoller
-    from components.anticheat import AntiCheatEngine
-    from components.learning import run_if_needed
+    from src.components.engagement import InboxPoller
+    from src.components.anticheat import AntiCheatEngine
+    from src.components.learning import run_if_needed
 
     logger.info("═══ PHASE 2: CONTINUOUS LOOP STARTED ═══")
 
@@ -194,7 +194,7 @@ def phase2_loop():
 
         # ── Cross-candidate check (every 50 new candidates) ────────────────────
         try:
-            from database.db import count_candidates
+            from src.database.db import count_candidates
             n = count_candidates()
             if n - last_cross_check_n >= 50:
                 rings_found = anticheat.run_cross_candidate_check()
@@ -220,8 +220,8 @@ def phase2_loop():
 
 def _rescore_fast_track():
     """Re-score Fast-Track candidates (GitHub may have more commits since initial score)."""
-    from database.db import get_candidates_by_tier
-    from components.intelligence import CandidateScorer, update_candidate_score
+    from src.database.db import get_candidates_by_tier
+    from src.components.intelligence import CandidateScorer, update_candidate_score
 
     scorer = CandidateScorer()
     ft = get_candidates_by_tier("Fast-Track")
@@ -229,7 +229,7 @@ def _rescore_fast_track():
     for c in ft:
         try:
             total, tier, breakdown = scorer.score(c)
-            from database.db import update_candidate_score
+            from src.database.db import update_candidate_score
             update_candidate_score(c["id"], total, tier, breakdown)
         except Exception as e:
             logger.debug(f"[LOOP] Re-score skip {c['id']}: {e}")
@@ -252,7 +252,7 @@ class ErrorRecovery:
     @staticmethod
     def handle_email_bounce(candidate_id: str, email: str):
         """Mark candidate as unreachable."""
-        from database.db import get_conn
+        from src.database.db import get_conn
         with get_conn() as conn:
             conn.execute(
                 "UPDATE candidates SET conversation_status='closed', notes=? WHERE id=?",
@@ -266,7 +266,7 @@ class ErrorRecovery:
         logger.warning(f"[RECOVERY] Unknown data format: {list(raw.keys())}. Storing raw, skipping score.")
         # We still upsert the candidate with score=0 so they're not lost.
         # Manual review label is added.
-        from database.db import upsert_candidate
+        from src.database.db import upsert_candidate
         raw["tier"]  = "Review"
         raw["notes"] = "Unknown data format — needs manual review"
         upsert_candidate(raw)
@@ -281,7 +281,7 @@ def get_candidate_profile(candidate_id: str) -> dict:
     Returns a complete view of a candidate across all touchpoints.
     Includes: scores, conversation history, cheat flags, learning insights.
     """
-    from database.db import get_candidate, get_conversation, get_conn
+    from src.database.db import get_candidate, get_conversation, get_conn
     import json
 
     candidate = get_candidate(candidate_id)
@@ -315,7 +315,7 @@ def get_candidate_profile(candidate_id: str) -> dict:
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def get_dashboard_stats() -> dict:
-    from database.db import get_all_candidates, get_conn
+    from src.database.db import get_all_candidates, get_conn
     candidates = get_all_candidates()
 
     tiers = {}

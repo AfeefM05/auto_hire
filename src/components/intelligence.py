@@ -533,7 +533,7 @@ def score_all_candidates(candidates: List[Dict]) -> List[Dict]:
     Scores every candidate and returns them sorted by total_score desc.
     Also updates the database.
     """
-    from database.db import update_candidate_score
+    from src.database.db import update_candidate_score
 
     scorer  = CandidateScorer()
     results = []

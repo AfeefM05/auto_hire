@@ -1,6 +1,7 @@
 # Autonomous Hiring Agent
 
 A fully autonomous hiring system built in Python. Six connected components that run 24/7 without human intervention.
+Recently refactored to support a multi-agent orchestration architecture using **LangGraph** and exposed as an **MCP Server**.
 
 ---
 
@@ -25,6 +26,10 @@ python main.py score candidates.csv
 
 # 5. Full run (requires all credentials)
 python main.py run
+
+# 6. Run MCP Server (integration with AI assistants)
+fastmcp run src/agents/mcp_server.py
+# Or use stdio: python -m src.agents.mcp_server
 ```
 
 ---
@@ -55,23 +60,15 @@ ROLE_NAME=Software Engineer Intern
 
 ---
 
-## Gmail OAuth Setup
+## Multi-Agent Architecture (LangGraph)
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com)
-2. Create a project → Enable Gmail API
-3. Create OAuth 2.0 credentials → Desktop app → Download as `credentials.json`
-4. Run `python main.py loop` — it will open a browser for one-time authorization
-5. After auth, `token.json` is saved — no more browser pop-ups
-
----
-
-## Component Architecture
+The system is now powered by **LangGraph** which maps the entire workflow as a state machine. It splits the workflow into clear states and nodes:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    PHASE 1 (run once)                           │
+│                    LANGGRAPH INGESTION PHASE                    │
 │                                                                 │
-│  [ACCESS]          [INTELLIGENCE]       [ENGAGEMENT]            │
+│  [Ingest Node]     [Score Node]         [Outreach Node]         │
 │  Internshala  ───► Score & Rank    ───► Send Round 1 emails     │
 │  extraction        (0-100 score)        to Fast-Track +         │
 │  1140 applicants   tier labels          Standard tiers          │
@@ -96,6 +93,8 @@ ROLE_NAME=Software Engineer Intern
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+The system also implements an **Model Context Protocol (MCP)** server, making it possible to call scoring, ingestion, or data-retrieval capabilities via AI Assistant clients (like Claude).
 
 ---
 
@@ -126,7 +125,7 @@ ROLE_NAME=Software Engineer Intern
 | Copy cookies from browser | ⚠️ Works on same IP only. Internshala binds session to IP. |
 | Browser extension cookie dump | ⚠️ httpOnly cookies blocked by extension sandbox. |
 
-**Recommended**: Run `python -c "from components.access import dump_cookies; dump_cookies()"` once on your machine to do a manual login and save cookies. The agent reuses these.
+**Recommended**: Run `python -c "from src.components.access import dump_cookies; dump_cookies()"` once on your machine to do a manual login and save cookies. The agent reuses these.
 
 ---
 
@@ -166,8 +165,4 @@ sudo systemctl enable --now hiring_agent
 sudo journalctl -u hiring_agent -f
 ```
 
-The service runs `ingest` on start, then `loop` forever. On restart, it reads all state from SQLite and resumes. No candidate falls through the cracks because:
-- All emails are logged before sending
-- All replies are logged before responding  
-- The inbox poll always starts from "unread" — missed polls catch up automatically
-- `upsert_candidate` is idempotent — re-runs don't create duplicates
+The service runs the new MCP Server. On start, it can expose the core ingestion and polling functions over Standard I/O to be supervised by an agentic orchestration system or operate continuously like a daemon. All state persists in SQLite.

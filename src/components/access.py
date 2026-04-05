@@ -103,7 +103,7 @@ class InternshalaSession:
 
         logger.error(
             "[ACCESS] Headless login failed (likely visible CAPTCHA challenge). "
-            "Run `python -c 'from components.access import dump_cookies; dump_cookies()' "
+            "Run `python -c 'from src.components.access import dump_cookies; dump_cookies()' "
             "to do a manual one-time login and save cookies."
         )
         return False
@@ -422,7 +422,7 @@ def dump_cookies():
     cookies to COOKIES_FILE for the automated system to reuse.
 
     Usage:
-        python -c "from components.access import dump_cookies; dump_cookies()"
+        python -c "from src.components.access import dump_cookies; dump_cookies()"
     """
     if not SELENIUM_AVAILABLE:
         print("Install: pip install undetected-chromedriver selenium")

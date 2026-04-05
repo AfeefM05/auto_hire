@@ -371,7 +371,7 @@ class AntiCheatEngine:
         Returns list of strike reasons (empty = clean).
         Updates DB with cheat events and strikes.
         """
-        from database.db import log_cheat_event, add_strike
+        from src.database.db import log_cheat_event, add_strike
 
         strikes_issued = []
         answers = json.loads(candidate.get("raw_answers", "{}") or "{}")
@@ -413,7 +413,7 @@ class AntiCheatEngine:
         Should be run periodically (e.g., after every 50 new candidates), not per-reply.
         Returns number of new copy rings detected.
         """
-        from database.db import get_all_candidates, log_cheat_event, add_strike
+        from src.database.db import get_all_candidates, log_cheat_event, add_strike
 
         checker    = CrossCandidateChecker()
         candidates = get_all_candidates()
@@ -448,7 +448,7 @@ def compare_texts(text_a: str, text_b: str) -> Dict:
     Useful for ad-hoc testing.
 
     Usage:
-        from components.anticheat import compare_texts
+        from src.components.anticheat import compare_texts
         result = compare_texts(candidate_answer, ai_generated_answer)
         print(result)
     """

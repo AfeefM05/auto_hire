@@ -302,8 +302,8 @@ class InboxPoller:
         4. Generate and send contextual response
         5. Log everything
         """
-        from database.db import get_all_candidates, log_email, get_conversation
-        from components.anticheat import AntiCheatEngine
+        from src.database.db import get_all_candidates, log_email, get_conversation
+        from src.components.anticheat import AntiCheatEngine
 
         anticheat = AntiCheatEngine()
         messages  = self._fetch_unread_replies()
@@ -451,14 +451,14 @@ class InboxPoller:
             pass
 
     def _find_candidate_by_thread(self, thread_id: str) -> Optional[Dict]:
-        from database.db import get_all_candidates
+        from src.database.db import get_all_candidates
         for c in get_all_candidates():
             if c.get("gmail_thread_id") == thread_id:
                 return c
         return None
 
     def _get_last_sent_time(self, candidate_id: str) -> Optional[datetime]:
-        from database.db import get_conversation
+        from src.database.db import get_conversation
         history = get_conversation(candidate_id)
         sent = [e for e in history if e["direction"] == "sent" and e.get("sent_at")]
         if not sent:
@@ -466,7 +466,7 @@ class InboxPoller:
         return datetime.fromisoformat(sent[-1]["sent_at"].replace("Z", "+00:00"))
 
     def _update_status(self, candidate_id: str, status: str, round_: int):
-        from database.db import get_conn
+        from src.database.db import get_conn
         with get_conn() as conn:
             conn.execute(
                 "UPDATE candidates SET conversation_status=?, current_round=? WHERE id=?",
@@ -483,7 +483,7 @@ def send_initial_outreach(candidates: List[Dict], tiers: List[str] = None):
     Sends Round 1 emails to all candidates in specified tiers.
     Default: Fast-Track and Standard only.
     """
-    from database.db import log_email, get_conn
+    from src.database.db import log_email, get_conn
 
     if tiers is None:
         tiers = ["Fast-Track", "Standard"]
